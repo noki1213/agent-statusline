@@ -1,0 +1,7 @@
+#!/bin/bash
+# Pins "now" to $FAKE_NOW for `date +%s`; everything else goes to the real date.
+if [ "$#" -eq 1 ] && [ "$1" = "+%s" ] && [ -n "${FAKE_NOW:-}" ]; then
+	echo "$FAKE_NOW"
+else
+	exec /bin/date "$@"
+fi
