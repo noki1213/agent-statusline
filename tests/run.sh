@@ -100,9 +100,10 @@ q "$HOME/dev/clean" worktree add -b feature "$HOME/dev/clean-feature"
 mkdir -p "$HOME/dev/plain" "${HOME}2/elsewhere"
 
 # ---------- Golden output tests ----------
-# golden <name> <actual output>
+# golden <name> <actual output>; the sandbox path is written as <sandbox>
 golden() {
 	local file="$EXPECTED_DIR/$1.out"
+	set -- "$1" "${2//$SANDBOX/<sandbox>}"
 	if [ "${UPDATE:-}" = "1" ]; then
 		printf '%s\n' "$2" >"$file"
 		ok
@@ -227,6 +228,11 @@ assert_eq "countdown days" "5d 08h 14m" "$(countdown $((FAKE_NOW + 461640)))"
 
 assert_eq "reset_datetime" "(09/22 Tue 02:28)" "$(reset_datetime $((FAKE_NOW + 11700)))"
 assert_eq "reset_datetime none" "" "$(reset_datetime 0)"
+
+assert_eq "shorten_home home" "~" "$(shorten_home "$HOME")"
+assert_eq "shorten_home below" "~/dev/a b" "$(shorten_home "$HOME/dev/a b")"
+assert_eq "shorten_home sibling" "${HOME}2/x" "$(shorten_home "${HOME}2/x")"
+assert_eq "shorten_home outside" "/tmp" "$(shorten_home /tmp)"
 
 assert_eq "git_repo_name main" "clean" "$(git_repo_name "$HOME/dev/clean")"
 assert_eq "git_repo_name worktree" "clean" "$(git_repo_name "$HOME/dev/clean-feature")"

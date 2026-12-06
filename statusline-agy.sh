@@ -38,7 +38,7 @@ progress_bar_small() {
 }
 
 cwd="$PWD"
-dir_name=$(echo "$cwd" | sed "s|^$HOME|~|")
+dir_name=$(shorten_home "$cwd")
 
 git_branch=""
 git_repo=""

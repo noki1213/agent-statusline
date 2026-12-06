@@ -115,6 +115,17 @@ reset_datetime() {
 	printf '(%s)' "$dt"
 }
 
+# ---------- Path with the home directory shown as ~ ----------
+# Only the home directory itself or a path below it is shortened, so a sibling
+# such as "${HOME}2" is left as is
+shorten_home() {
+	case "$1" in
+	"$HOME") printf '%s' '~' ;;
+	"$HOME"/*) printf '~%s' "${1#"$HOME"}" ;;
+	*) printf '%s' "$1" ;;
+	esac
+}
+
 # ---------- Repo name ----------
 # Print the repo name for a directory. In a linked worktree, use the main
 # worktree's folder name rather than the worktree's own folder name.

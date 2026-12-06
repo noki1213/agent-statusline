@@ -23,11 +23,11 @@ eval "$(echo "$input" | jq -r '
 
 dir_name=""
 if [ -n "$cwd" ]; then
-	dir_name=$(echo "$cwd" | sed "s|^$HOME|~|")
+	dir_name=$(shorten_home "$cwd")
 else
     # Fall back to the current directory if cwd can't be obtained
-    dir_name=$(pwd | sed "s|^$HOME|~|")
     cwd=$(pwd)
+    dir_name=$(shorten_home "$cwd")
 fi
 
 # ---------- Git repo info ----------
