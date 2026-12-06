@@ -121,7 +121,8 @@ if [ -f "$CACHE_FILE" ]; then
     reset_utc=$(jq -r '.quota_reset_date_utc // ""' "$CACHE_FILE")
     if [ -n "$reset_utc" ]; then
         if [[ "$OSTYPE" == "darwin"* ]]; then
-            RESET_EPOCH=$(date -j -f "%Y-%m-%dT%H:%M:%S.000Z" "$reset_utc" "+%s" 2>/dev/null || echo 0)
+            # The date is in UTC ("...T00:00:00.000Z"); parse the seconds-precision part as UTC
+            RESET_EPOCH=$(TZ=UTC date -j -f "%Y-%m-%dT%H:%M:%S" "${reset_utc:0:19}" "+%s" 2>/dev/null || echo 0)
         fi
     fi
 fi
