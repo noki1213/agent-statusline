@@ -73,14 +73,6 @@ if [ -f "$CACHE_FILE" ]; then
     fi
 fi
 
-reset_display=""
-if [ -n "$RESET_EPOCH" ] && [ "$RESET_EPOCH" != "0" ]; then
-	cd_time=$(countdown "$RESET_EPOCH")
-	[ -n "$cd_time" ] && reset_display="→ ${cd_time}"
-fi
-
-IDEAL=$(ideal_bar_pos "$RESET_EPOCH" "2592000")
-
 # ---------- Building line 1 and line 2 ----------
 SEP="${GRAY} │ ${RESET}"
 line1="󰉋 ${dir_name}"
@@ -99,16 +91,8 @@ line3="${model_name}${SEP}CTX ${ctx_pct_int}%"
 # Chat is unlimited, so it is hidden to save display space
 line4=""
 if [ -n "$PREMIUM_USED_PCT" ]; then
-	c=$(color_for_pct "$PREMIUM_USED_PCT")
-	bar=$(progress_bar "$PREMIUM_USED_PCT" "$IDEAL")
-	display_pct=$(printf "%.0f" "$PREMIUM_USED_PCT")
-    
-	# Use the "1m" prefix so the look exactly matches other AI coding CLIs' status lines
-	line4="${c}1m  ${bar} $(printf '%3s' "${display_pct}")%${RESET}"
-	if [ -n "$reset_display" ]; then
-		dt_str=$(reset_datetime "$RESET_EPOCH")
-		line4+=" ${reset_display} ${dt_str}"
-	fi
+	# The "1m" (one month, 30 days) label lines up with the 5h/7d rows of the other status lines
+	line4=$(usage_line "1m " "$PREMIUM_USED_PCT" "$RESET_EPOCH" 2592000)
 fi
 
 # ---------- Output ----------

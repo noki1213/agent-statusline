@@ -115,6 +115,24 @@ reset_datetime() {
 	printf '(%s)' "$dt"
 }
 
+# ---------- Usage row ----------
+# Print "<label> <bar> NN% → <time left> (<reset time>)" in the usage color.
+# The bar's pace marker and the reset part are left out when the reset time is unknown.
+# $1: label, $2: used percentage, $3: reset epoch (0 if unknown), $4: window length in seconds
+usage_line() {
+	local label="$1" pct="$2" reset="$3" window="$4" line left
+	line="$(color_for_pct "$pct")${label} $(progress_bar "$pct" "$(ideal_bar_pos "$reset" "$window")")"
+	line+=" $(printf '%3s' "$(printf '%.0f' "$pct" 2>/dev/null)")%${RESET}"
+	left=$(countdown "$reset")
+	[ -n "$left" ] && line+=" → ${left} $(reset_datetime "$reset")"
+	printf '%s' "$line"
+}
+
+# Gray placeholder row for a usage that is not known yet
+usage_line_unknown() {
+	printf '%s' "${GRAY}${1}  ░░░░░░░░░░   --%${RESET}"
+}
+
 # ---------- Path with the home directory shown as ~ ----------
 # Only the home directory itself or a path below it is shortened, so a sibling
 # such as "${HOME}2" is left as is

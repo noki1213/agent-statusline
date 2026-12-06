@@ -94,21 +94,6 @@ P_7D_PCT=$(fmt_pct "$P_7D_PCT")
 A_5H_PCT=$(fmt_pct "$A_5H_PCT")
 A_7D_PCT=$(fmt_pct "$A_7D_PCT")
 
-IDEAL_P5=$(ideal_bar_pos "$P_5H_RESET" "18000")
-IDEAL_P7=$(ideal_bar_pos "$P_7D_RESET" "604800")
-
-p5_reset_display=""
-if [ -n "$P_5H_RESET" ] && [ "$P_5H_RESET" != "0" ]; then
-	cd5=$(countdown "$P_5H_RESET")
-	[ -n "$cd5" ] && p5_reset_display="→ ${cd5}"
-fi
-
-p7_reset_display=""
-if [ -n "$P_7D_RESET" ] && [ "$P_7D_RESET" != "0" ]; then
-	cd7=$(countdown "$P_7D_RESET")
-	[ -n "$cd7" ] && p7_reset_display="→ ${cd7}"
-fi
-
 ctx_pct_int=0
 if [ -n "$used_pct" ] && [ "$used_pct" != "null" ] && [ "$used_pct" != "0" ]; then
 	ctx_pct_int=$(printf "%.0f" "$used_pct" 2>/dev/null || echo 0)
@@ -127,32 +112,16 @@ extras=""
 [ -n "$subagents" ] && [ "$subagents" -gt 0 ] && extras="${extras}${SEP}🤖Subagents: ${subagents}"
 line3="${model_name}${SEP}CTX ${ctx_pct_int}%${extras}"
 
-# Line 4 (main model, 5h)
-line4=""
+# Line 4 (main model, 5h) and line 5 (main model, 7d)
 if [ -n "$P_5H_PCT" ]; then
-	c5=$(color_for_pct "$P_5H_PCT")
-	bar5=$(progress_bar "$P_5H_PCT" "$IDEAL_P5")
-	line4="${c5}5h ${bar5} $(printf '%3s' "${P_5H_PCT}")%${RESET}"
-	if [ -n "$p5_reset_display" ]; then
-		dt5=$(reset_datetime "$P_5H_RESET")
-		line4+=" ${p5_reset_display} ${dt5}"
-	fi
+	line4=$(usage_line "5h" "$P_5H_PCT" "$P_5H_RESET" 18000)
 else
-	line4="${GRAY}5h  ░░░░░░░░░░   --%${RESET}"
+	line4=$(usage_line_unknown "5h")
 fi
-
-# Line 5 (main model, 7d)
-line5=""
 if [ -n "$P_7D_PCT" ]; then
-	c7=$(color_for_pct "$P_7D_PCT")
-	bar7=$(progress_bar "$P_7D_PCT" "$IDEAL_P7")
-	line5="${c7}7d ${bar7} $(printf '%3s' "${P_7D_PCT}")%${RESET}"
-	if [ -n "$p7_reset_display" ]; then
-		dt7=$(reset_datetime "$P_7D_RESET")
-		line5+=" ${p7_reset_display} ${dt7}"
-	fi
+	line5=$(usage_line "7d" "$P_7D_PCT" "$P_7D_RESET" 604800)
 else
-	line5="${GRAY}7d  ░░░░░░░░░░   --%${RESET}"
+	line5=$(usage_line_unknown "7d")
 fi
 
 # Line 6 (secondary model, compact one-line display)

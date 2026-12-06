@@ -141,6 +141,7 @@ golden "claude-inside-git-dir" "$(claude "$HOME/dev/clean/.git" 24.2 37)"
 golden "claude-no-limits" "$(claude "$HOME/dev/clean")"
 golden "claude-no-effort" "$(claude "$HOME/dev/clean" 24.2 37 "")"
 golden "claude-high-usage" "$(claude "$HOME/dev/clean" 63 88)"
+golden "claude-no-reset-time" "$(claude_input "$HOME/dev/plain" 54.6 99.5 | jq 'del(.rate_limits[].resets_at)' | bash "$APP/statusline-claude.sh" 2>&1)"
 golden "claude-home-sibling" "$(claude "${HOME}2/elsewhere" 24.2 37)"
 golden "claude-no-vis-script" "$(GH_VISIBILITY_SCRIPT="$SANDBOX/missing" claude "$HOME/dev/clean" 24.2 37)"
 golden "claude-empty-input" "$(printf '' | bash "$APP/statusline-claude.sh" 2>&1)"
@@ -180,7 +181,7 @@ copilot() {
 mkdir -p "$HOME/.cache/copilot-statusline"
 cat >"$HOME/.cache/copilot-statusline/usage.json" <<'EOF'
 {"copilot_plan": "individual", "quota_reset_date_utc": "2026-10-01T00:00:00.000Z",
- "quota_snapshots": {"premium_interactions": {"percent_remaining": 47.2, "entitlement": 300}}}
+ "quota_snapshots": {"premium_interactions": {"percent_remaining": 45.4, "entitlement": 300}}}
 EOF
 golden "copilot-staged" "$(copilot "$HOME/dev/staged")"
 golden "copilot-foreign" "$(copilot "$HOME/dev/foreign")"
@@ -272,6 +273,12 @@ assert_eq "countdown days" "5d 08h 14m" "$(countdown $((FAKE_NOW + 461640)))"
 
 assert_eq "reset_datetime" "(09/22 Tue 02:28)" "$(reset_datetime $((FAKE_NOW + 11700)))"
 assert_eq "reset_datetime none" "" "$(reset_datetime 0)"
+
+assert_eq "usage_line without reset" "${YELLOW}5h █████░░░░░  54%${RESET}" "$(usage_line 5h 54.4 0 18000)"
+assert_eq "usage_line rounds the shown number only" "${YELLOW}1m  █████░░░░░  55%${RESET}" "$(usage_line "1m " 54.6 0 2592000)"
+assert_eq "usage_line with reset" "${GREEN}5h ██░┃░░░░░░  24%${RESET} →    03h 15m (09/22 Tue 02:28)" \
+	"$(usage_line 5h 24 $((FAKE_NOW + 11700)) 18000)"
+assert_eq "usage_line_unknown" "${GRAY}7d  ░░░░░░░░░░   --%${RESET}" "$(usage_line_unknown 7d)"
 
 assert_eq "shorten_home home" "~" "$(shorten_home "$HOME")"
 assert_eq "shorten_home below" "~/dev/a b" "$(shorten_home "$HOME/dev/a b")"

@@ -51,21 +51,6 @@ if [ -n "$seven_day_pct" ] && [ "$seven_day_pct" != "null" ] && [ "$seven_day_pc
 	SEVEN_DAY_RESET="$seven_day_resets_at"
 fi
 
-IDEAL5=$(ideal_bar_pos "$FIVE_HOUR_RESET" "18000")   # 5 hours = 18000 seconds
-IDEAL7=$(ideal_bar_pos "$SEVEN_DAY_RESET" "604800")  # 7 days = 604800 seconds
-
-five_reset_display=""
-if [ -n "$FIVE_HOUR_RESET" ] && [ "$FIVE_HOUR_RESET" != "0" ]; then
-	cd5=$(countdown "$FIVE_HOUR_RESET")
-	[ -n "$cd5" ] && five_reset_display="→ ${cd5}"
-fi
-
-seven_reset_display=""
-if [ -n "$SEVEN_DAY_RESET" ] && [ "$SEVEN_DAY_RESET" != "0" ]; then
-	cd7=$(countdown "$SEVEN_DAY_RESET")
-	[ -n "$cd7" ] && seven_reset_display="→ ${cd7}"
-fi
-
 # ---------- Cost of the current 5-hour billing block (via ccusage) ----------
 # ccusage (https://github.com/ccusage/ccusage) reads Claude Code's local session logs
 # and estimates the dollar cost from token counts and published per-model pricing.
@@ -168,32 +153,16 @@ else
 fi
 line3="${model_name}${effort_part}${SEP}CTX ${ctx_pct_int}%${credits_part}"
 
-# ---------- Line 4 (5-hour rate limit) ----------
-line4=""
+# ---------- Line 4 (5-hour rate limit) and line 5 (7-day rate limit) ----------
 if [ -n "$FIVE_HOUR_PCT" ]; then
-	c5=$(color_for_pct "$FIVE_HOUR_PCT")
-	bar5=$(progress_bar "$FIVE_HOUR_PCT" "$IDEAL5")
-	line4="${c5}5h ${bar5} $(printf '%3s' "${FIVE_HOUR_PCT}")%${RESET}"
-	if [ -n "$five_reset_display" ]; then
-		dt5=$(reset_datetime "$FIVE_HOUR_RESET")
-		line4+=" ${five_reset_display} ${dt5}"
-	fi
+	line4=$(usage_line "5h" "$FIVE_HOUR_PCT" "$FIVE_HOUR_RESET" 18000)    # 5 hours
 else
-	line4="${GRAY}5h  ░░░░░░░░░░   --%${RESET}"
+	line4=$(usage_line_unknown "5h")
 fi
-
-# ---------- Line 5 (7-day rate limit) ----------
-line5=""
 if [ -n "$SEVEN_DAY_PCT" ]; then
-	c7=$(color_for_pct "$SEVEN_DAY_PCT")
-	bar7=$(progress_bar "$SEVEN_DAY_PCT" "$IDEAL7")
-	line5="${c7}7d ${bar7} $(printf '%3s' "${SEVEN_DAY_PCT}")%${RESET}"
-	if [ -n "$seven_reset_display" ]; then
-		dt7=$(reset_datetime "$SEVEN_DAY_RESET")
-		line5+=" ${seven_reset_display} ${dt7}"
-	fi
+	line5=$(usage_line "7d" "$SEVEN_DAY_PCT" "$SEVEN_DAY_RESET" 604800)   # 7 days
 else
-	line5="${GRAY}7d  ░░░░░░░░░░   --%${RESET}"
+	line5=$(usage_line_unknown "7d")
 fi
 
 # ---------- Output ----------
