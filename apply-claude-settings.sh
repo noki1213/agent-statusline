@@ -7,18 +7,26 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPT_PATH="$SCRIPT_DIR/statusline-claude.sh"
 SUBAGENT_SCRIPT_PATH="$SCRIPT_DIR/statusline-claude-subagent.sh"
 
+# The command runs in a shell, so a path with spaces or quotes is shell-quoted
+SETTINGS_PATCH='
+	def command($p): "bash " + (if $p | test("^[A-Za-z0-9_./-]+$") then $p else $p | @sh end);
+	{statusLine: {type: "command", command: command($script)},
+	 subagentStatusLine: {type: "command", command: command($subagent)}}'
+
 # Create the directory if it doesn't exist
 mkdir -p "$SETTINGS_DIR"
 
 if [ -s "$SETTINGS_FILE" ]; then
-    # Append statusLine and subagentStatusLine to the existing file
-    jq --arg script "$SCRIPT_PATH" --arg subagent "$SUBAGENT_SCRIPT_PATH" '. + {statusLine: {type: "command", command: ("bash " + $script)}, subagentStatusLine: {type: "command", command: ("bash " + $subagent)}}' "$SETTINGS_FILE" > /tmp/claude_settings.json
-    cat /tmp/claude_settings.json > "$SETTINGS_FILE"
-    rm /tmp/claude_settings.json
+    # Append statusLine and subagentStatusLine to the existing file.
+    # Write back through the existing file so a symlinked settings.json stays a symlink
+    tmp=$(mktemp)
+    jq --arg script "$SCRIPT_PATH" --arg subagent "$SUBAGENT_SCRIPT_PATH" ". + ($SETTINGS_PATCH)" "$SETTINGS_FILE" > "$tmp"
+    cat "$tmp" > "$SETTINGS_FILE"
+    rm "$tmp"
     echo "✅ Added the statusLine and subagentStatusLine settings to your existing settings.json"
 else
     # Create new
-    echo "{\"statusLine\": {\"type\": \"command\", \"command\": \"bash $SCRIPT_PATH\"}, \"subagentStatusLine\": {\"type\": \"command\", \"command\": \"bash $SUBAGENT_SCRIPT_PATH\"}}" > "$SETTINGS_FILE"
+    jq -n --arg script "$SCRIPT_PATH" --arg subagent "$SUBAGENT_SCRIPT_PATH" "$SETTINGS_PATCH" > "$SETTINGS_FILE"
     echo "✅ Created settings.json with the statusLine and subagentStatusLine settings"
 fi
 

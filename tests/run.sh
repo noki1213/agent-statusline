@@ -230,6 +230,16 @@ assert_eq "agy setup empty file" \
 	"$(setup apply-agy-settings.sh .gemini/antigravity-cli/settings.json)" \
 	"$(setup apply-agy-settings.sh .gemini/antigravity-cli/settings.json '')"
 
+# A copy in a folder with a space and a quote: the written command still runs
+SPACED_APP="$SANDBOX/my app's"
+cp -R "$APP" "$SPACED_APP"
+spaced_cmd=$(APP="$SPACED_APP" setup apply-claude-settings.sh .claude/settings.json | jq -r .statusLine.command)
+assert_eq "claude setup quotes the path" "bash '$SANDBOX/my app'\\''s/statusline-claude.sh'" "$spaced_cmd"
+assert_eq "claude setup command runs" "$(claude "$HOME/dev/clean")" \
+	"$(claude_input "$HOME/dev/clean" | sh -c "$spaced_cmd" 2>&1)"
+spaced_cmd=$(APP="$SPACED_APP" setup apply-agy-settings.sh .gemini/antigravity-cli/settings.json | jq -r .statusLine.command)
+assert_eq "agy setup quotes the path" "bash '$SANDBOX/my app'\\''s/statusline-agy.sh'" "$spaced_cmd"
+
 # ---------- Unit tests for lib.sh ----------
 # shellcheck source=../lib.sh
 source "$APP/lib.sh"
