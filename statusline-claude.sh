@@ -178,11 +178,18 @@ if [ -n "$ccusage_cost" ] && [ -n "$FIVE_HOUR_PCT" ] && [ "$FIVE_HOUR_PCT" -ge 1
 		state_baseline=$(jq -r '.cost_at_crossing // empty' "$CCUSAGE_OVERAGE_STATE_FILE" 2>/dev/null)
 	fi
 	if [ "$state_reset" != "$FIVE_HOUR_RESET" ] || [ -z "$state_baseline" ]; then
-		# First time this block is seen at 100%+ -> this cost becomes the baseline
+		# First time this block is seen at 100%+ -> this cost becomes the baseline.
+		# Replace the file in one step: a concurrent run reading a half-written
+		# file would take its own cost as a new baseline
 		state_baseline="$ccusage_cost"
-		jq -n --arg reset "$FIVE_HOUR_RESET" --arg cost "$state_baseline" \
+		state_tmp="${CCUSAGE_OVERAGE_STATE_FILE}.tmp.$$"
+		if jq -n --arg reset "$FIVE_HOUR_RESET" --arg cost "$state_baseline" \
 			'{block_reset_epoch: $reset, cost_at_crossing: ($cost | tonumber)}' \
-			>"$CCUSAGE_OVERAGE_STATE_FILE" 2>/dev/null
+			>"$state_tmp" 2>/dev/null; then
+			mv "$state_tmp" "$CCUSAGE_OVERAGE_STATE_FILE" 2>/dev/null
+		else
+			rm -f "$state_tmp"
+		fi
 	fi
 	ccusage_overage_cost=$(awk "BEGIN{d=$ccusage_cost-$state_baseline; if (d<0) d=0; printf \"%.2f\", d}" 2>/dev/null)
 fi
