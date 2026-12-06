@@ -142,3 +142,87 @@ git_repo_name() {
 	fi
 	basename "$top"
 }
+
+# ---------- Git state ----------
+# Set the git_* variables for a directory. The git line's color:
+#   red    unstaged changes (including untracked files)
+#   yellow staged changes only
+#   blue   no remote, or unpushed/unpulled commits (shown as ↑N ↓N)
+#   green  clean and in sync with the upstream
+#   none   someone else's repository (origin does not contain the GitHub user name)
+git_info() {
+	local dir="$1" has_remote github_user remote_url porcelain has_unstaged has_staged
+	git_branch=""
+	git_repo=""
+	git_toplevel=""
+	git_line_color="$GREEN"
+	git_no_remote=false
+	git_not_owned=false
+	git_unpushed=0
+	git_behind=0
+	{ [ -n "$dir" ] && [ -d "$dir" ]; } || return 0
+
+	git_branch=$(git -C "$dir" --no-optional-locks rev-parse --abbrev-ref HEAD 2>/dev/null || true)
+	[ -n "$git_branch" ] || return 0
+	git_toplevel=$(git -C "$dir" --no-optional-locks rev-parse --show-toplevel 2>/dev/null || true)
+	git_repo=$(git_repo_name "$dir")
+
+	has_remote=$(git -C "$dir" --no-optional-locks remote 2>/dev/null | wc -l | tr -d ' ')
+
+	# Someone else's repository (one that was just cloned): no color, no ↑↓
+	if [ "$has_remote" -gt 0 ]; then
+		github_user=$(grep '^\s*user:' ~/.config/gh/hosts.yml 2>/dev/null | head -1 | awk '{print $2}')
+		if [ -n "$github_user" ]; then
+			remote_url=$(git -C "$dir" --no-optional-locks remote get-url origin 2>/dev/null || true)
+			if [ -n "$remote_url" ] && ! echo "$remote_url" | grep -q "$github_user"; then
+				git_not_owned=true
+				git_line_color=""
+				return 0
+			fi
+		fi
+	fi
+
+	porcelain=$(git -C "$dir" --no-optional-locks status --porcelain 2>/dev/null || true)
+	# Unstaged changes: the 2nd column is not a space
+	has_unstaged=$(echo "$porcelain" | grep -c '^.[^ ]' 2>/dev/null || true)
+	# Staged changes: the 1st column shows a change and the 2nd is a space
+	has_staged=$(echo "$porcelain" | grep -c '^[^ ?] ' 2>/dev/null || true)
+
+	if [ "$has_unstaged" -gt 0 ]; then
+		git_line_color="$RED"
+	elif [ "$has_staged" -gt 0 ]; then
+		git_line_color="$YELLOW"
+	elif [ "$has_remote" -eq 0 ]; then
+		git_line_color="$BLUE"
+		git_no_remote=true
+	else
+		git_unpushed=$(git -C "$dir" --no-optional-locks rev-list "@{u}..HEAD" --count 2>/dev/null || echo 0)
+		git_behind=$(git -C "$dir" --no-optional-locks rev-list "HEAD..@{u}" --count 2>/dev/null || echo 0)
+		if [ "$git_unpushed" -gt 0 ] || [ "$git_behind" -gt 0 ]; then
+			git_line_color="$BLUE"
+		fi
+	fi
+}
+
+# ---------- Git line ----------
+# Print "<icon> <repo> [<branch>] ↑N ↓N" in the git line color from the
+# git_* variables set by git_info; nothing outside a repo. The icon comes
+# from the command in $GH_VISIBILITY_SCRIPT, given the repo's top folder,
+# and falls back to the Git icon.
+GIT_ICON=$'\xef\x84\xa6' # U+F126 (Nerd Font code-fork)
+git_line() {
+	local script="${GH_VISIBILITY_SCRIPT:-gh-visibility.sh}" vis="" push_mark=""
+	[ -n "$git_branch" ] || return 0
+	if [ -z "$git_repo" ]; then
+		printf '%s' "${git_line_color}${GIT_ICON} [${git_branch}]${RESET}"
+		return 0
+	fi
+	if command -v "$script" >/dev/null 2>&1 || [ -x "$script" ]; then
+		vis=$("$script" "$git_toplevel" 2>/dev/null || echo "")
+	fi
+	if ! $git_no_remote; then
+		[ "$git_unpushed" -gt 0 ] && push_mark="${push_mark} ↑${git_unpushed}"
+		[ "$git_behind" -gt 0 ] && push_mark="${push_mark} ↓${git_behind}"
+	fi
+	printf '%s' "${git_line_color}${vis:-$GIT_ICON} ${git_repo} [${git_branch}]${push_mark}${RESET}"
+}

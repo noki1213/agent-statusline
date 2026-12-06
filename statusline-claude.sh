@@ -31,70 +31,8 @@ if [ -n "$cwd" ]; then
 	dir_name=$(shorten_home "$cwd")
 fi
 
-# ---------- Git repo name and branch name ----------
-git_branch=""
-git_repo=""
-git_line_color="$GREEN"
-git_no_remote=false
-git_not_owned=false
-git_unpushed=0
-git_behind=0
-if [ -n "$cwd" ] && [ -d "$cwd" ]; then
-	git_branch=$(git -C "$cwd" --no-optional-locks rev-parse --abbrev-ref HEAD 2>/dev/null || true)
-	if [ -n "$git_branch" ]; then
-		# Use the main worktree directory name as the repo name
-		git_toplevel=$(git -C "$cwd" --no-optional-locks rev-parse --show-toplevel 2>/dev/null || true)
-		git_repo=$(git_repo_name "$cwd")
-
-		# Check whether a remote is configured
-		has_remote=$(git -C "$cwd" --no-optional-locks remote 2>/dev/null | wc -l | tr -d ' ')
-
-		# Check whether this is someone else's repo (one that was just cloned)
-		if [ "$has_remote" -gt 0 ]; then
-			github_user=$(grep '^\s*user:' ~/.config/gh/hosts.yml 2>/dev/null | head -1 | awk '{print $2}')
-			if [ -n "$github_user" ]; then
-				remote_url=$(git -C "$cwd" --no-optional-locks remote get-url origin 2>/dev/null || true)
-				if [ -n "$remote_url" ] && ! echo "$remote_url" | grep -q "$github_user"; then
-					# Someone else's repo → no color, no ↑↓
-					git_not_owned=true
-					git_line_color=""
-				fi
-			fi
-		fi
-
-		if ! $git_not_owned; then
-			# Inspect the git status and decide the color
-			porcelain=$(git -C "$cwd" --no-optional-locks status --porcelain 2>/dev/null || true)
-			# Check for unstaged changes (new/modified/deleted) (2nd char is not a space)
-			has_unstaged=$(echo "$porcelain" | grep -c '^.[^ ]' 2>/dev/null || true)
-			# Check for staged-but-uncommitted changes (1st char shows a change, 2nd char is a space)
-			has_staged=$(echo "$porcelain" | grep -c '^[^ ?] ' 2>/dev/null || true)
-
-			if [ "$has_unstaged" -gt 0 ]; then
-				# Unstaged changes exist (needs git add) → red
-				git_line_color="$RED"
-			elif [ "$has_staged" -gt 0 ]; then
-				# Staged with git add but not yet committed → yellow
-				git_line_color="$YELLOW"
-			elif [ "$has_remote" -eq 0 ]; then
-				# No remote → blue
-				git_line_color="$BLUE"
-				git_no_remote=true
-			else
-				# Check whether there are unpushed commits
-				git_unpushed=$(git -C "$cwd" --no-optional-locks rev-list "@{u}..HEAD" --count 2>/dev/null || echo 0)
-				git_behind=$(git -C "$cwd" --no-optional-locks rev-list "HEAD..@{u}" --count 2>/dev/null || echo 0)
-				if [ "$git_unpushed" -gt 0 ] || [ "$git_behind" -gt 0 ]; then
-					# Unpushed/unpulled commits exist → blue
-					git_line_color="$BLUE"
-				else
-					# Fully clean state → green
-					git_line_color="$GREEN"
-				fi
-			fi
-		fi
-	fi
-fi
+# ---------- Git repo name, branch and state ----------
+git_info "$cwd"
 
 # ---------- Rate-limit info (from the official rate_limits field) ----------
 # From v2.1.80 onward, the rate_limits field is included in stdin's JSON
@@ -207,21 +145,7 @@ SEP="${GRAY} │ ${RESET}"
 line1="󰉋 ${dir_name}"
 
 # Line 2: git (only when inside a repo)
-line2=""
-if [ -n "$git_repo" ] && [ -n "$git_branch" ]; then
-	GH_VIS_SCRIPT="${GH_VISIBILITY_SCRIPT:-gh-visibility.sh}"
-	vis=$("${GH_VIS_SCRIPT}" "$git_toplevel" 2>/dev/null || echo "")
-	push_mark=""
-	if $git_no_remote; then
-		push_mark=""
-	else
-		[ "$git_unpushed" -gt 0 ] && push_mark="${push_mark} ↑${git_unpushed}"
-		[ "$git_behind" -gt 0 ] && push_mark="${push_mark} ↓${git_behind}"
-	fi
-	line2="${git_line_color}${vis:-} ${git_repo} [${git_branch}]${push_mark}${RESET}"
-elif [ -n "$git_branch" ]; then
-	line2="${git_line_color} [${git_branch}]${push_mark}${RESET}"
-fi
+line2=$(git_line)
 
 # Line 3: model name + effort + CTX + credits-in-use icon
 # effort is only passed for models that support it, so skip the display when it is empty

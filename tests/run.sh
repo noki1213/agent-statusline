@@ -137,6 +137,7 @@ claude() { claude_input "$@" | bash "$APP/statusline-claude.sh" 2>&1; }
 for repo in clean unstaged staged noremote foreign diverged clean-feature plain; do
 	golden "claude-$repo" "$(claude "$HOME/dev/$repo" 24.2 37)"
 done
+golden "claude-inside-git-dir" "$(claude "$HOME/dev/clean/.git" 24.2 37)"
 golden "claude-no-limits" "$(claude "$HOME/dev/clean")"
 golden "claude-no-effort" "$(claude "$HOME/dev/clean" 24.2 37 "")"
 golden "claude-high-usage" "$(claude "$HOME/dev/clean" 63 88)"
@@ -167,6 +168,7 @@ agy() { (cd "$2" && agy_input "$1" | bash "$APP/statusline-agy.sh" 2>&1); }
 
 golden "agy-gemini" "$(agy "Gemini 3 Pro" "$HOME/dev/clean")"
 golden "agy-claude" "$(agy "Claude Sonnet 4.6" "$HOME/dev/diverged")"
+golden "agy-inside-git-dir" "$(agy "Gemini 3 Pro" "$HOME/dev/clean/.git")"
 golden "agy-no-quota" "$(cd "$HOME/dev/plain" && printf '{"model":{"display_name":"Gemini 3 Pro"}}' | bash "$APP/statusline-agy.sh" 2>&1)"
 
 # copilot <cwd>
@@ -182,6 +184,7 @@ cat >"$HOME/.cache/copilot-statusline/usage.json" <<'EOF'
 EOF
 golden "copilot-staged" "$(copilot "$HOME/dev/staged")"
 golden "copilot-foreign" "$(copilot "$HOME/dev/foreign")"
+golden "copilot-inside-git-dir" "$(copilot "$HOME/dev/clean/.git")"
 golden "copilot-no-vis-script" "$(GH_VISIBILITY_SCRIPT="$SANDBOX/missing" copilot "$HOME/dev/clean")"
 rm -f "$HOME/.cache/copilot-statusline/usage.json"
 golden "copilot-no-usage" "$(copilot "$HOME/dev/plain")"

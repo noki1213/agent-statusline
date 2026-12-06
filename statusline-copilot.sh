@@ -30,54 +30,8 @@ else
     dir_name=$(shorten_home "$cwd")
 fi
 
-# ---------- Git repo info ----------
-git_branch=""
-git_repo=""
-git_line_color="$GREEN"
-git_no_remote=false
-git_not_owned=false
-git_unpushed=0
-git_behind=0
-
-if [ -n "$cwd" ] && [ -d "$cwd" ]; then
-	git_branch=$(git -C "$cwd" --no-optional-locks rev-parse --abbrev-ref HEAD 2>/dev/null || true)
-	if [ -n "$git_branch" ]; then
-		git_toplevel=$(git -C "$cwd" --no-optional-locks rev-parse --show-toplevel 2>/dev/null || true)
-		git_repo=$(git_repo_name "$cwd")
-		has_remote=$(git -C "$cwd" --no-optional-locks remote 2>/dev/null | wc -l | tr -d ' ')
-		if [ "$has_remote" -gt 0 ]; then
-			github_user=$(grep '^\s*user:' ~/.config/gh/hosts.yml 2>/dev/null | head -1 | awk '{print $2}')
-			if [ -n "$github_user" ]; then
-				remote_url=$(git -C "$cwd" --no-optional-locks remote get-url origin 2>/dev/null || true)
-				if [ -n "$remote_url" ] && ! echo "$remote_url" | grep -q "$github_user"; then
-					git_not_owned=true
-					git_line_color=""
-				fi
-			fi
-		fi
-		if ! $git_not_owned; then
-			porcelain=$(git -C "$cwd" --no-optional-locks status --porcelain 2>/dev/null || true)
-			has_unstaged=$(echo "$porcelain" | grep -c '^.[^ ]' 2>/dev/null || true)
-			has_staged=$(echo "$porcelain" | grep -c '^[^ ?] ' 2>/dev/null || true)
-			if [ "$has_unstaged" -gt 0 ]; then
-				git_line_color="$RED"
-			elif [ "$has_staged" -gt 0 ]; then
-				git_line_color="$YELLOW"
-			elif [ "$has_remote" -eq 0 ]; then
-				git_line_color="$BLUE"
-				git_no_remote=true
-			else
-				git_unpushed=$(git -C "$cwd" --no-optional-locks rev-list "@{u}..HEAD" --count 2>/dev/null || echo 0)
-				git_behind=$(git -C "$cwd" --no-optional-locks rev-list "HEAD..@{u}" --count 2>/dev/null || echo 0)
-				if [ "$git_unpushed" -gt 0 ] || [ "$git_behind" -gt 0 ]; then
-					git_line_color="$BLUE"
-				else
-					git_line_color="$GREEN"
-				fi
-			fi
-		fi
-	fi
-fi
+# ---------- Git repo name, branch and state ----------
+git_info "$cwd"
 
 # ---------- Fetch Copilot usage (via gh api) ----------
 CACHE_DIR="$HOME/.cache/copilot-statusline"
@@ -130,20 +84,7 @@ IDEAL=$(ideal_bar_pos "$RESET_EPOCH" "2592000")
 # ---------- Building line 1 and line 2 ----------
 SEP="${GRAY} │ ${RESET}"
 line1="󰉋 ${dir_name}"
-line2=""
-
-if [ -n "$git_repo" ] && [ -n "$git_branch" ]; then
-	GH_VIS_SCRIPT="${GH_VISIBILITY_SCRIPT:-gh-visibility.sh}"
-	vis=$(command -v "$GH_VIS_SCRIPT" >/dev/null && "$GH_VIS_SCRIPT" "$git_toplevel" 2>/dev/null || echo "")
-	push_mark=""
-	if ! $git_no_remote; then
-		[ "$git_unpushed" -gt 0 ] && push_mark="${push_mark} ↑${git_unpushed}"
-		[ "$git_behind" -gt 0 ] && push_mark="${push_mark} ↓${git_behind}"
-	fi
-	line2="${git_line_color}${vis:-} ${git_repo} [${git_branch}]${push_mark}${RESET}"
-elif [ -n "$git_branch" ]; then
-	line2="${git_line_color} [${git_branch}]${push_mark}${RESET}"
-fi
+line2=$(git_line)
 
 # ---------- Line 3 (model name / context) ----------
 ctx_pct_int=0
