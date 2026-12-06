@@ -101,7 +101,7 @@ countdown() {
 }
 
 # ---------- Build a reset-time string from epoch seconds ----------
-# Format like " 3/18 Wed 14:32", with month/day space-padded
+# Format like "(03/18 Wed 14:32)"
 reset_datetime() {
 	local epoch="$1"
 	[ -z "$epoch" ] || [ "$epoch" = "0" ] && echo "" && return

@@ -1,8 +1,10 @@
 #!/bin/bash
 # Claude Code status line script (with rate-limit display)
-# Line 1: model name | context usage | lines edited | directory name | repo name:branch name
-# Line 2: 5-hour rate-limit progress bar
-# Line 3: 7-day rate-limit progress bar
+# Line 1: directory
+# Line 2: git repo name and branch (only inside a repo)
+# Line 3: model name | effort | context usage | plan status
+# Line 4: 5-hour rate-limit progress bar
+# Line 5: 7-day rate-limit progress bar
 #
 # Use the official rate_limits field introduced in v2.1.80
 
@@ -16,9 +18,7 @@ eval "$(echo "$input" | jq -r '
 	"model_name=" + (.model.display_name // "Unknown" | @sh),
 	"effort=" + (.effort.level // "" | @sh),
 	"used_pct=" + (.context_window.used_percentage // 0 | tostring),
-	"ctx_size=" + (.context_window.context_window_size // 0 | tostring),
 	"cwd=" + (.cwd // "" | @sh),
-	"cc_version=" + (.version // "0.0.0" | @sh),
 	"five_hour_pct=" + (.rate_limits.five_hour.used_percentage // "" | tostring),
 	"five_hour_resets_at=" + (.rate_limits.five_hour.resets_at // 0 | tostring),
 	"seven_day_pct=" + (.rate_limits.seven_day.used_percentage // "" | tostring),

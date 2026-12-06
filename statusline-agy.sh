@@ -13,7 +13,6 @@ eval "$(echo "$input" | jq -r '
 	"model_name=" + (.model.display_name // "Unknown" | @sh),
 	"used_pct=" + (.context_window.used_percentage // 0 | tostring),
 	"task_count=" + (.task_count // 0 | tostring),
-	"artifact_count=" + (.artifact_count // 0 | tostring),
 	"subagents=" + (if .subagents | type == "array" then (.subagents | length) else 0 end | tostring)
 ' 2>/dev/null)"
 

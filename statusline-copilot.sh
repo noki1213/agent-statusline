@@ -84,7 +84,7 @@ CACHE_DIR="$HOME/.cache/copilot-statusline"
 CACHE_FILE="$CACHE_DIR/usage.json"
 mkdir -p "$CACHE_DIR"
 
-# If the cache is missing or more than 5 minutes old, refresh it in the background while using (or waiting for) the stale value this run
+# If the cache is missing or more than 5 minutes old, refresh it before drawing; if gh fails, the old cache (if any) is used
 if [ ! -f "$CACHE_FILE" ] || [ $(find "$CACHE_FILE" -mmin +5 2>/dev/null | wc -l) -gt 0 ]; then
     gh api /copilot_internal/user \
       -H "Editor-Version: vscode/1.96.2" \
@@ -98,24 +98,16 @@ if [ ! -f "$CACHE_FILE" ] || [ $(find "$CACHE_FILE" -mmin +5 2>/dev/null | wc -l
     fi
 fi
 
-copilot_plan="unknown"
 PREMIUM_USED_PCT=""
 RESET_EPOCH=0
-ENTITLEMENT=""
 
 if [ -f "$CACHE_FILE" ]; then
-    copilot_plan=$(jq -r '.copilot_plan // "unknown"' "$CACHE_FILE")
-    
     # Get the remaining Premium percentage
     premium_rem_pct=$(jq -r '.quota_snapshots.premium_interactions.percent_remaining // empty' "$CACHE_FILE")
-    entitlement=$(jq -r '.quota_snapshots.premium_interactions.entitlement // empty' "$CACHE_FILE")
-    
+
     if [ -n "$premium_rem_pct" ]; then
         # This calculates the "used" percentage, not "remaining".
         PREMIUM_USED_PCT=$(awk "BEGIN {print 100 - $premium_rem_pct}")
-    fi
-    if [ -n "$entitlement" ]; then
-        ENTITLEMENT=$(printf "%.0f" "$entitlement" 2>/dev/null || echo "")
     fi
 
     reset_utc=$(jq -r '.quota_reset_date_utc // ""' "$CACHE_FILE")
