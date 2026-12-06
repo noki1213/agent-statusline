@@ -123,6 +123,14 @@ The script reads the JSON supplied by Copilot CLI and fetches Premium request us
 - The scripts read no credentials themselves; `gh` uses its own sign-in.
 - `statusline-agy.sh` loads a `.env` file next to it when one exists, for local environment variables.
 
+## Tests
+
+```bash
+tests/run.sh
+```
+
+The scripts run against git repositories, caches and a clock set up in a temporary folder, and their output is compared with `tests/expected/`. After an intended change in the output, `UPDATE=1 tests/run.sh` rewrites the expected files.
+
 ## License
 
 MIT License. See [LICENSE](LICENSE).
@@ -250,6 +258,14 @@ Copilot CLI はカスタム `statusLine` コマンドに対応しています。
 - Claude Code と Antigravity のレートリミット情報は標準入力の JSON から読み取るため、使用量の API は呼びません。Copilot の使用状況は `gh api` で取得し、`~/.cache/copilot-statusline/` に5分間キャッシュします。
 - スクリプト自身は認証情報を読みません。`gh` は自分のサインイン情報を使います。
 - `statusline-agy.sh` は、同じフォルダに `.env` があれば読み込みます（手元の環境変数用）。
+
+## テスト
+
+```bash
+tests/run.sh
+```
+
+一時フォルダに用意した git リポジトリ・キャッシュ・時刻でスクリプトを動かし、出力を `tests/expected/` と比べます。出力を意図して変えたときは、`UPDATE=1 tests/run.sh` で期待値を書き直します。
 
 ## ライセンス
 
