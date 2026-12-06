@@ -10,7 +10,7 @@ SUBAGENT_SCRIPT_PATH="$SCRIPT_DIR/statusline-claude-subagent.sh"
 # Create the directory if it doesn't exist
 mkdir -p "$SETTINGS_DIR"
 
-if [ -f "$SETTINGS_FILE" ]; then
+if [ -s "$SETTINGS_FILE" ]; then
     # Append statusLine and subagentStatusLine to the existing file
     jq --arg script "$SCRIPT_PATH" --arg subagent "$SUBAGENT_SCRIPT_PATH" '. + {statusLine: {type: "command", command: ("bash " + $script)}, subagentStatusLine: {type: "command", command: ("bash " + $subagent)}}' "$SETTINGS_FILE" > /tmp/claude_settings.json
     cat /tmp/claude_settings.json > "$SETTINGS_FILE"

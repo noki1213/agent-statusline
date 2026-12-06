@@ -8,7 +8,7 @@ SCRIPT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/statusline-agy.sh"
 # Create the directory if it doesn't exist
 mkdir -p "$SETTINGS_DIR"
 
-if [ -f "$SETTINGS_FILE" ]; then
+if [ -s "$SETTINGS_FILE" ]; then
     # Append statusLine to the existing file
     jq --arg script "$SCRIPT_PATH" '. + {statusLine: {type: "", command: ("bash " + $script), enabled: true}}' "$SETTINGS_FILE" > /tmp/agy_settings.json
     cat /tmp/agy_settings.json > "$SETTINGS_FILE"

@@ -200,6 +200,36 @@ subagent_input() {
 }
 golden "subagent-rows" "$(subagent_input | bash "$APP/statusline-claude-subagent.sh" 2>&1)"
 
+# ---------- Setup scripts ----------
+# setup <script> <settings file relative to HOME> [initial content]: prints the resulting settings
+setup() {
+	local home="$SANDBOX/setup-home"
+	rm -rf "$home"
+	mkdir -p "$home/$(dirname "$2")"
+	[ "$#" -ge 3 ] && printf '%s' "$3" >"$home/$2"
+	HOME="$home" bash "$APP/$1" >/dev/null 2>&1 || echo "failed"
+	jq -c . "$home/$2" 2>/dev/null || cat "$home/$2"
+}
+
+assert_eq "claude setup new file" \
+	"{\"statusLine\":{\"type\":\"command\",\"command\":\"bash $APP/statusline-claude.sh\"},\"subagentStatusLine\":{\"type\":\"command\",\"command\":\"bash $APP/statusline-claude-subagent.sh\"}}" \
+	"$(setup apply-claude-settings.sh .claude/settings.json)"
+assert_eq "claude setup keeps other keys" \
+	"{\"model\":\"opus\",\"statusLine\":{\"type\":\"command\",\"command\":\"bash $APP/statusline-claude.sh\"},\"subagentStatusLine\":{\"type\":\"command\",\"command\":\"bash $APP/statusline-claude-subagent.sh\"}}" \
+	"$(setup apply-claude-settings.sh .claude/settings.json '{"model":"opus"}')"
+assert_eq "claude setup empty file" \
+	"$(setup apply-claude-settings.sh .claude/settings.json)" \
+	"$(setup apply-claude-settings.sh .claude/settings.json '')"
+assert_eq "claude setup broken file is left alone" \
+	"failed"$'\n'"{" \
+	"$(setup apply-claude-settings.sh .claude/settings.json '{')"
+assert_eq "agy setup new file" \
+	"{\"statusLine\":{\"type\":\"\",\"command\":\"bash $APP/statusline-agy.sh\",\"enabled\":true}}" \
+	"$(setup apply-agy-settings.sh .gemini/antigravity-cli/settings.json)"
+assert_eq "agy setup empty file" \
+	"$(setup apply-agy-settings.sh .gemini/antigravity-cli/settings.json)" \
+	"$(setup apply-agy-settings.sh .gemini/antigravity-cli/settings.json '')"
+
 # ---------- Unit tests for lib.sh ----------
 # shellcheck source=../lib.sh
 source "$APP/lib.sh"
