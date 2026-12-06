@@ -182,6 +182,7 @@ cat >"$HOME/.cache/copilot-statusline/usage.json" <<'EOF'
 EOF
 golden "copilot-staged" "$(copilot "$HOME/dev/staged")"
 golden "copilot-foreign" "$(copilot "$HOME/dev/foreign")"
+golden "copilot-no-vis-script" "$(GH_VISIBILITY_SCRIPT="$SANDBOX/missing" copilot "$HOME/dev/clean")"
 rm -f "$HOME/.cache/copilot-statusline/usage.json"
 golden "copilot-no-usage" "$(copilot "$HOME/dev/plain")"
 

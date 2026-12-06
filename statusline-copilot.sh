@@ -140,7 +140,7 @@ if [ -n "$git_repo" ] && [ -n "$git_branch" ]; then
 		[ "$git_unpushed" -gt 0 ] && push_mark="${push_mark} ↑${git_unpushed}"
 		[ "$git_behind" -gt 0 ] && push_mark="${push_mark} ↓${git_behind}"
 	fi
-	line2="${git_line_color}${vis} ${git_repo} [${git_branch}]${push_mark}${RESET}"
+	line2="${git_line_color}${vis:-} ${git_repo} [${git_branch}]${push_mark}${RESET}"
 elif [ -n "$git_branch" ]; then
 	line2="${git_line_color} [${git_branch}]${push_mark}${RESET}"
 fi
