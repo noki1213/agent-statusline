@@ -190,7 +190,10 @@ git_info() {
 	git_behind=0
 	{ [ -n "$dir" ] && [ -d "$dir" ]; } || return 0
 
-	git_branch=$(git -C "$dir" --no-optional-locks rev-parse --abbrev-ref HEAD 2>/dev/null || true)
+	# symbolic-ref also names the branch of a repo with no commits yet; a
+	# detached HEAD falls through to rev-parse, which prints "HEAD"
+	git_branch=$(git -C "$dir" --no-optional-locks symbolic-ref --short HEAD 2>/dev/null ||
+		git -C "$dir" --no-optional-locks rev-parse --abbrev-ref HEAD 2>/dev/null || true)
 	[ -n "$git_branch" ] || return 0
 	git_toplevel=$(git -C "$dir" --no-optional-locks rev-parse --show-toplevel 2>/dev/null || true)
 	git_repo=$(git_repo_name "$dir")

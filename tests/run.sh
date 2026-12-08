@@ -99,6 +99,11 @@ for n in 1 2; do
 	q "$HOME/dev/diverged" commit -m "local $n"
 done
 q "$HOME/dev/clean" worktree add -b feature "$HOME/dev/clean-feature"
+# No commits yet, on a branch other than the default
+git init -q -b trunk "$HOME/dev/empty"
+# Detached HEAD
+git clone -q "$HOME/dev/clean" "$HOME/dev/detached" 2>/dev/null
+q "$HOME/dev/detached" checkout --detach
 mkdir -p "$HOME/dev/plain" "${HOME}2/elsewhere"
 
 # ---------- Golden output tests ----------
@@ -136,7 +141,7 @@ claude_input() {
 
 claude() { claude_input "$@" | bash "$APP/statusline-claude.sh" 2>&1; }
 
-for repo in clean unstaged staged noremote foreign lookalike diverged clean-feature plain; do
+for repo in clean unstaged staged noremote foreign lookalike diverged clean-feature empty detached plain; do
 	golden "claude-$repo" "$(claude "$HOME/dev/$repo" 24.2 37)"
 done
 golden "claude-inside-git-dir" "$(claude "$HOME/dev/clean/.git" 24.2 37)"
@@ -188,6 +193,7 @@ EOF
 golden "copilot-staged" "$(copilot "$HOME/dev/staged")"
 golden "copilot-foreign" "$(copilot "$HOME/dev/foreign")"
 golden "copilot-inside-git-dir" "$(copilot "$HOME/dev/clean/.git")"
+golden "copilot-empty" "$(copilot "$HOME/dev/empty")"
 golden "copilot-no-vis-script" "$(GH_VISIBILITY_SCRIPT="$SANDBOX/missing" copilot "$HOME/dev/clean")"
 rm -f "$HOME/.cache/copilot-statusline/usage.json"
 golden "copilot-no-usage" "$(copilot "$HOME/dev/plain")"
