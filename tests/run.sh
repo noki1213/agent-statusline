@@ -83,6 +83,8 @@ echo b >"$HOME/dev/staged/b.txt"
 q "$HOME/dev/staged" add b.txt
 new_repo noremote ""
 new_repo foreign someone
+# The user name is only part of the owner's name
+new_repo lookalike testuser-fork
 new_repo diverged testuser
 # Two local commits ahead and one remote commit behind
 git clone -q "$SANDBOX/remotes/github.com/testuser/diverged.git" "$SANDBOX/other" 2>/dev/null
@@ -134,7 +136,7 @@ claude_input() {
 
 claude() { claude_input "$@" | bash "$APP/statusline-claude.sh" 2>&1; }
 
-for repo in clean unstaged staged noremote foreign diverged clean-feature plain; do
+for repo in clean unstaged staged noremote foreign lookalike diverged clean-feature plain; do
 	golden "claude-$repo" "$(claude "$HOME/dev/$repo" 24.2 37)"
 done
 golden "claude-inside-git-dir" "$(claude "$HOME/dev/clean/.git" 24.2 37)"
@@ -284,6 +286,13 @@ assert_eq "shorten_home home" "~" "$(shorten_home "$HOME")"
 assert_eq "shorten_home below" "~/dev/a b" "$(shorten_home "$HOME/dev/a b")"
 assert_eq "shorten_home sibling" "${HOME}2/x" "$(shorten_home "${HOME}2/x")"
 assert_eq "shorten_home outside" "/tmp" "$(shorten_home /tmp)"
+
+own() { is_own_remote "$1" testuser && echo yes || echo no; }
+assert_eq "is_own_remote https" yes "$(own https://github.com/testuser/repo.git)"
+assert_eq "is_own_remote ssh" yes "$(own git@github.com:testuser/repo.git)"
+assert_eq "is_own_remote longer owner" no "$(own https://github.com/testuser-fork/repo.git)"
+assert_eq "is_own_remote name in repo" no "$(own https://github.com/someone/testuser.git)"
+assert_eq "is_own_remote other host" no "$(own https://gitlab.com/testuser/repo.git)"
 
 assert_eq "git_repo_name main" "clean" "$(git_repo_name "$HOME/dev/clean")"
 assert_eq "git_repo_name worktree" "clean" "$(git_repo_name "$HOME/dev/clean-feature")"

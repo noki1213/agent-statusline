@@ -161,13 +161,23 @@ git_repo_name() {
 	basename "$top"
 }
 
+# ---------- Own repository ----------
+# Succeed when a remote URL points to a repository of the given GitHub user:
+# github.com/<user>/ (HTTPS) or github.com:<user>/ (SSH)
+is_own_remote() {
+	case "$1" in
+	*"github.com/$2/"* | *"github.com:$2/"*) return 0 ;;
+	*) return 1 ;;
+	esac
+}
+
 # ---------- Git state ----------
 # Set the git_* variables for a directory. The git line's color:
 #   red    unstaged changes (including untracked files)
 #   yellow staged changes only
 #   blue   no remote, or unpushed/unpulled commits (shown as ↑N ↓N)
 #   green  clean and in sync with the upstream
-#   none   someone else's repository (origin does not contain the GitHub user name)
+#   none   someone else's repository (origin is not under github.com/<GitHub user>/)
 git_info() {
 	local dir="$1" has_remote github_user remote_url porcelain has_unstaged has_staged
 	git_branch=""
@@ -192,7 +202,7 @@ git_info() {
 		github_user=$(grep '^\s*user:' ~/.config/gh/hosts.yml 2>/dev/null | head -1 | awk '{print $2}')
 		if [ -n "$github_user" ]; then
 			remote_url=$(git -C "$dir" --no-optional-locks remote get-url origin 2>/dev/null || true)
-			if [ -n "$remote_url" ] && ! echo "$remote_url" | grep -q "$github_user"; then
+			if [ -n "$remote_url" ] && ! is_own_remote "$remote_url" "$github_user"; then
 				git_not_owned=true
 				git_line_color=""
 				return 0
