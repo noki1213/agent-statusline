@@ -280,7 +280,10 @@ assert_eq "usage_line without reset" "${YELLOW}5h █████░░░░░
 assert_eq "usage_line rounds the shown number only" "${YELLOW}1m  █████░░░░░  55%${RESET}" "$(usage_line "1m " 54.6 0 2592000)"
 assert_eq "usage_line with reset" "${GREEN}5h ██░┃░░░░░░  24%${RESET} →    03h 15m (09/22 Tue 02:28)" \
 	"$(usage_line 5h 24 $((FAKE_NOW + 11700)) 18000)"
-assert_eq "usage_line_unknown" "${GRAY}7d  ░░░░░░░░░░   --%${RESET}" "$(usage_line_unknown 7d)"
+assert_eq "usage_line_unknown" "${GRAY}7d ░░░░░░░░░░  --%${RESET}" "$(usage_line_unknown 7d)"
+visible() { printf '%s' "$1" | sed $'s/\e\\[[0-9;]*m//g'; }
+assert_eq "usage_line_unknown lines up with usage_line" \
+	"$(visible "$(usage_line 7d 37 0 604800)" | wc -m)" "$(visible "$(usage_line_unknown 7d)" | wc -m)"
 
 assert_eq "shorten_home home" "~" "$(shorten_home "$HOME")"
 assert_eq "shorten_home below" "~/dev/a b" "$(shorten_home "$HOME/dev/a b")"

@@ -128,9 +128,9 @@ usage_line() {
 	printf '%s' "$line"
 }
 
-# Gray placeholder row for a usage that is not known yet
+# Gray placeholder row for a usage that is not known yet, the same width as usage_line
 usage_line_unknown() {
-	printf '%s' "${GRAY}${1}  ░░░░░░░░░░   --%${RESET}"
+	printf '%s' "${GRAY}${1} ░░░░░░░░░░  --%${RESET}"
 }
 
 # ---------- Path with the home directory shown as ~ ----------
