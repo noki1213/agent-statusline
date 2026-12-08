@@ -48,7 +48,7 @@ Colors change based on usage: green (< 50%) → yellow (50–79%) → red (≥ 8
 The progress bar includes a vertical bar marker (`┃`) that indicates your "ideal" usage pace based on the time remaining until your rate limits reset. If your current usage bar stays behind this marker, you are using the AI at a pace that will not hit the limits.
 
 **Plan status icon (Claude Code only)**
-Next to `CTX %`, a blue clock icon means you're still within your plan's rate limits. Once either the 5-hour or 7-day limit hits 100%, it switches to a red credit card icon along with the estimated dollar cost of usage since the limit was hit (via [ccusage](https://github.com/ccusage/ccusage)), indicating you're now drawing on pay-as-you-go usage credits.
+Next to `CTX %`, a blue clock icon means you're still within your plan's rate limits. Once either the 5-hour or 7-day limit hits 100%, it switches to a red credit card icon along with the estimated dollar cost of usage since the limit was hit (via [ccusage](https://github.com/ccusage/ccusage)), indicating you're now drawing on pay-as-you-go usage credits. ccusage only reports the cost of the current 5-hour block, so the amount appears only once the 5-hour limit is reached; when only the 7-day limit is at 100%, the card icon is shown without an amount.
 
 **Subagent rows (Claude Code only, `statusline-claude-subagent.sh`)**
 Each subagent row in the agent panel below the prompt shows its type, description, the model and effort it actually runs on, and the elapsed time while it runs. The description is shortened to fit the width. A subagent that inherits the session's effort shows the effort it runs with.
@@ -184,7 +184,7 @@ Copilot │ CTX 0%
 プログレスバーの中にある縦棒（`┃`）は、リセット時刻までの残り時間から逆算した「理想の消費ペース」を示しています。現在の使用量がこのマーカーより左側に収まっていれば、制限に引っかからないペースで使えています。
 
 **プラン状態アイコン（Claude Code のみ）**
-`CTX %`の右にある青い時計アイコンは、プランのレートリミット内であることを示します。5時間または7日間のいずれかが100%に到達すると、赤いクレジットカードのアイコンに切り替わり、上限に達してから使った分のおおよその金額（[ccusage](https://github.com/ccusage/ccusage) で算出）も一緒に表示され、従量課金のcredits消費中であることを示します。
+`CTX %`の右にある青い時計アイコンは、プランのレートリミット内であることを示します。5時間または7日間のいずれかが100%に到達すると、赤いクレジットカードのアイコンに切り替わり、上限に達してから使った分のおおよその金額（[ccusage](https://github.com/ccusage/ccusage) で算出）も一緒に表示され、従量課金のcredits消費中であることを示します。ccusage が出すのは今の5時間枠の金額だけなので、金額が出るのは5時間の上限に達したときだけです。7日間だけが100%のときは、金額なしでカードのアイコンだけを出します。
 
 **サブエージェントの行（Claude Code のみ、`statusline-claude-subagent.sh`）**
 入力欄の下のサブエージェント一覧の各行に、種類・説明・実際に使っているモデルと effort・動いている間の経過時間を出します。説明は幅に合わせて短くします。effort を指定せずメインのセッションから引き継いだサブエージェントにも、実際の effort を出します。
